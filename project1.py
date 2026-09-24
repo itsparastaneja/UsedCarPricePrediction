@@ -31,11 +31,6 @@ from sklearn.neural_network import MLPRegressor
 
 # 1. LOAD AND PREPROCESS DATA
 
-
-print("="*60)
-print("STEP 1: Loading and Preparing Data")
-print("="*60)
-
 # Load data
 df = pd.read_csv('used_cars_dataset.csv')
 
@@ -48,9 +43,9 @@ df = df.dropna()
 print(f"Dropped {initial_rows - len(df)} rows with missing values")
 print(f"Remaining rows: {len(df)}")
 
-# Encode categorical variables
+# Encode categorical variables so that computer can process it
 label_cols = ['Brand', 'model', 'Transmission', 'FuelType']
-le_dict = {}  # Store encoders for potential future use
+le_dict = {}  # Store encoders so that we can use in future if we want
 
 for col in label_cols:
     le = LabelEncoder()
@@ -110,8 +105,7 @@ def evaluate_model(name, model, X_train, X_test, y_train, y_test, scaled=False):
         'cv_std': cv_std,
         'predictions': pred
     }
-
-# 
+    
 # 4. TRAIN ALL MODELS
 
 print("\n" + "="*60)
@@ -120,7 +114,7 @@ print("="*60)
 
 results = []
 
-# ----- 1. BASELINE LINEAR MODELS -----
+#  1. SIMPLE LINEAR MODELS(BASELINE)
 print("\n--- Training Linear Models ---")
 
 results.append(evaluate_model("Linear Regression", LinearRegression(), 
@@ -138,7 +132,7 @@ elastic = ElasticNet(alpha=0.001, l1_ratio=0.5, max_iter=5000)
 results.append(evaluate_model("Elastic Net", elastic, 
                             X_train, X_test, y_train, y_test))
 
-# ----- 2. TREE-BASED MODELS -----
+# 2. TREE-BASED MODELS 
 print("\n--- Training Tree-Based Models ---")
 
 dt = DecisionTreeRegressor(max_depth=15, min_samples_split=10, random_state=42)
@@ -157,7 +151,7 @@ gb = GradientBoostingRegressor(n_estimators=200, learning_rate=0.05, max_depth=5
 results.append(evaluate_model("Gradient Boosting", gb, 
                             X_train, X_test, y_train, y_test))
 
-# ----- 3. ADVANCED BOOSTING MODELS -----
+# 3. ADVANCED BOOSTING MODELS 
 print("\n--- Training Advanced Boosting Models ---")
 
 xgb = XGBRegressor(n_estimators=300, learning_rate=0.05, max_depth=6,
@@ -176,7 +170,7 @@ cat = CatBoostRegressor(iterations=300, learning_rate=0.05, depth=6,
 results.append(evaluate_model("CatBoost", cat, 
                             X_train, X_test, y_train, y_test))
 
-# ----- 4. SCALING-DEPENDENT MODELS -----
+# 4. SCALING-DEPENDENT MODELS 
 print("\n--- Training Scaling-Dependent Models ---")
 
 svr = SVR(kernel='rbf', C=100, gamma='scale', epsilon=0.1)
@@ -193,7 +187,7 @@ mlp = MLPRegressor(hidden_layer_sizes=(100, 50, 25), activation='relu',
 results.append(evaluate_model("Neural Network", mlp, 
                             X_train_scaled, X_test_scaled, y_train, y_test, scaled=True))
 
-# ----- 5. ENSEMBLE MODELS -----
+#  5. ENSEMBLE MODELS 
 print("\n--- Training Ensemble Models ---")
 
 # Voting Regressor
@@ -220,13 +214,8 @@ stacking_reg = StackingRegressor(
 results.append(evaluate_model("Stacking Ensemble", stacking_reg, 
                             X_train, X_test, y_train, y_test))
 
-# ============================================
-# 5. RESULTS COMPARISON
-# ============================================
 
-print("\n" + "="*60)
-print("STEP 3: Model Performance Comparison")
-print("="*60)
+# 5. RESULTS COMPARISON
 
 # Create results dataframe
 results_df = pd.DataFrame([{
@@ -243,13 +232,7 @@ results_df['RMSE (₹)'] = results_df['RMSE (₹)'].apply(lambda x: f"₹{x:,.0f
 
 print("\n", results_df.to_string(index=False))
 
-# ============================================
 # 6. VISUALIZATIONS
-# ============================================
-
-print("\n" + "="*60)
-print("STEP 4: Generating Visualizations")
-print("="*60)
 
 # Get top 3 models
 top_3 = results_df.head(3)['Model'].tolist()
@@ -296,15 +279,8 @@ if len(results_df) > 1:
 plt.tight_layout()
 plt.show()
 
-# ============================================
 # 7. FEATURE IMPORTANCE (from Random Forest)
-# ============================================
 
-print("\n" + "="*60)
-print("STEP 5: Feature Importance Analysis")
-print("="*60)
-
-# Train a Random Forest for feature importance if not already done
 feature_importance_model = RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1)
 feature_importance_model.fit(X_train, y_train)
 
@@ -325,14 +301,6 @@ plt.show()
 print("\nTop 10 Feature Importances:")
 for i, row in fi_df.head(10).iterrows():
     print(f"  {row['Feature']}: {row['Importance']:.4f}")
-
-# ============================================
-# 8. HYPERPARAMETER TUNING (Optional - can be slow)
-# ============================================
-
-print("\n" + "="*60)
-print("STEP 6: Hyperparameter Tuning for Best Model")
-print("="*60)
 
 # Tune only if you want - set RUN_TUNING = True to enable
 RUN_TUNING = False  # Set to True if you want to run tuning (takes time)
@@ -362,13 +330,8 @@ else:
     print("\nSkipping hyperparameter tuning (set RUN_TUNING = True to enable)")
     print("Tuning takes 2-5 minutes but can improve R² by 2-5%")
 
-# ============================================
-# 9. FINAL SUMMARY
-# ============================================
 
-print("\n" + "="*60)
-print("FINAL SUMMARY")
-print("="*60)
+# 9. FINAL SUMMARY
 
 print(f"\n✅ Total Models Trained: {len(results)}")
 print(f"✅ Best Model: {best_model_name}")
@@ -384,6 +347,3 @@ print(f"   - Best Single Model: {simple_best['Model']} (R² = {simple_best['R² 
 if len(ensemble_best) > 0:
     print(f"   - Best Ensemble Model: {ensemble_best.iloc[0]['Model']} (R² = {ensemble_best.iloc[0]['R² Score']:.4f})")
 
-print("\n" + "="*60)
-print("✅ ANALYSIS COMPLETE!")
-print("="*60)
